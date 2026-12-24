@@ -1,0 +1,32 @@
+{
+  "name": "@playmore/aige-packages",
+  "version": "0.1.0",
+  "description": "Общие парсеры файлов движка AIGE",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./scene": {
+      "types": "./dist/scene/index.d.ts",
+      "import": "./dist/scene/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "pinia": "catalog:",
+    "vue": "catalog:"
+  }
+}
