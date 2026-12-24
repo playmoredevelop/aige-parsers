@@ -11,6 +11,7 @@ export class SceneFile {
     return parse_scene(text, this.fileName)
   }
 
+  /** @ai TODO: для гигантских сцен обновлять буфер инкрементально (минимальный diff-диапазон текста вместо замены всего документа) */
   // Сохраняет конфиг сцены в текст файла; layout можно передать явно
   save(config: SceneDocument, layout?: LayoutNode): string {
     return serialize_scene(config, layout)
