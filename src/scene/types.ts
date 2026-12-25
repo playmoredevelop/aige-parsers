@@ -25,11 +25,14 @@ export interface SceneData {
 // Конфиг редактора, хранящийся в файле сцены
 export interface EditorConfig {
   layout?: LayoutNode
+  // Сохранённые цвета color picker (не более 14)
+  swatches?: string[]
 }
 
 // Корневая структура файла .scene (конфиг сцены целиком)
 export interface SceneDocument<T extends SceneNode = SceneNode> extends SceneData {
   layout?: LayoutNode
+  swatches?: string[]
   objects: T[]
 }
 
