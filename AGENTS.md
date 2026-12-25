@@ -45,14 +45,16 @@ bun run --filter '@playmore/aige-parsers' build:js
 bun run build:libs
 
 # проверка результата
-grep -rE '^\s*(//|/\*|\*)' packages/aige-parsers/dist -g '*.js'    # должно быть пусто
-grep -rE '^\s*(//|/\*|\*)' packages/aige-parsers/dist -g '*.d.ts' # комментарии есть
+rg -n '^\s*(//|/\*|\*)' -g '*.js' packages/aige-parsers/dist    # должно быть пусто
+rg -n '^\s*(//|/\*|\*)' -g '*.d.ts' packages/aige-parsers/dist # комментарии есть
 
 # типы и проверка публикации
 bun run typecheck
 bun run check:publish
-Правила
-- src в npm не публикуется: в пакет попадает только dist (files: ["dist"]).
+```
+
+## Правила
+- `src` в npm не публикуется: в пакет попадает только `dist` (`files: ["dist"]`).
 - Source maps и declaration maps запрещены.
-- Комментарии в .d.ts сохраняются штатно; при необходимости скрыть внутренние пометки — @internal + stripInternal: true.
-- Не менять tsconfig.build.json на declaration: true — иначе JS снова будет собираться с тем же removeComments, что и типы.
+- Комментарии в `.d.ts` сохраняются штатно; при необходимости скрыть внутренние пометки — `@internal` + `stripInternal: true`.
+- Не менять `tsconfig.build.json` на `declaration: true` — иначе JS снова будет собираться с тем же `removeComments`, что и типы.
