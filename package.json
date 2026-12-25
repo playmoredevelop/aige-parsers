@@ -1,7 +1,8 @@
 {
-  "name": "@playmore/aige-packages",
+  "name": "@playmore/aige-parsers",
   "version": "0.1.0",
   "description": "Общие парсеры файлов движка AIGE",
+  "author": "@playmore",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -21,7 +22,9 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -b",
+    "build": "rm -rf dist ../../node_modules/.cache/aige-parsers.tsbuildinfo && bun run build:types && bun run build:js",
+    "build:types": "tsc -b",
+    "build:js": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -b",
     "test": "bun test --pass-with-no-tests"
   },

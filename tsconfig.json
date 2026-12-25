@@ -3,7 +3,9 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "tsBuildInfoFile": "../../node_modules/.cache/aige-packages.tsbuildinfo"
+    "emitDeclarationOnly": true,
+    "removeComments": false,
+    "tsBuildInfoFile": "../../node_modules/.cache/aige-parsers.tsbuildinfo"
   },
   "include": [
     "src"
