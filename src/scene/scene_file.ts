@@ -1,4 +1,3 @@
-import type { LayoutNode } from './layout.js'
 import { parse_scene, serialize_scene } from './parser.js'
 import type { SceneDocument } from './types.js'
 
@@ -12,8 +11,8 @@ export class SceneFile {
   }
 
   /** @ai TODO: для гигантских сцен обновлять буфер инкрементально (минимальный diff-диапазон текста вместо замены всего документа) */
-  // Сохраняет конфиг сцены в текст файла; layout можно передать явно
-  save(config: SceneDocument, layout?: LayoutNode): string {
-    return serialize_scene(config, layout)
+  // Сохраняет конфиг сцены в текст файла
+  save(config: SceneDocument): string {
+    return serialize_scene(config)
   }
 }

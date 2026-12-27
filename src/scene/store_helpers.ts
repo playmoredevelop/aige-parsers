@@ -1,50 +1,57 @@
 import type { LayoutNode } from './layout.js'
-import type { EditorConfig, SceneData, SceneDocument, SceneNode } from './types.js'
+import type { EditorConfig, SceneData, SceneDocument, SceneHierarchy, SceneObjectData } from './types.js'
 
 // Части документа сцены для хранения в сторе
 export interface SceneStoreParts {
   scene: SceneData
-  objects: SceneNode[]
+  objects: Record<string, SceneObjectData>
+  hierarchy: SceneHierarchy
   editor_config: EditorConfig
 }
 
-// Находит объект по id в дереве сцены (рекурсивно) или null
-export function find_object(objects: SceneNode[], id: string): SceneNode | null {
-  for (const object of objects) {
-    if (object.id === id) return object
-    const found = find_object(object.children, id)
-    if (found) return found
-  }
-  return null
-}
-
-// Разбирает конфиг сцены на данные сцены, объекты и конфиг редактора
+// Разбирает документ сцены на данные сцены, плоские объекты, иерархию и конфиг редактора
 export function split_scene_document(document: SceneDocument): SceneStoreParts {
   const editor_config: EditorConfig = {}
   if (document.layout) editor_config.layout = document.layout
   if (Array.isArray(document.swatches) && document.swatches.length > 0) {
     editor_config.swatches = [...document.swatches]
   }
+  const scene: SceneData = { version: document.version, name: document.name }
+  if (document.class) scene.class = document.class
+  if (document.classPath) scene.classPath = document.classPath
   return {
-    scene: { version: document.version, name: document.name },
-    objects: document.objects,
+    scene,
+    objects: { ...document.objects },
+    hierarchy: {
+      roots: [...document.hierarchy.roots],
+      nodes: Object.fromEntries(
+        Object.entries(document.hierarchy.nodes).map(([id, node]) => [
+          id,
+          { ...node, children: Array.isArray(node.children) ? [...node.children] : [] }
+        ])
+      )
+    },
     editor_config
   }
 }
 
-// Собирает конфиг сцены из данных стора; layout из аргумента важнее конфига редактора
+// Собирает документ сцены из данных стора; layout из аргумента важнее конфига редактора
 export function combine_scene_document(
   scene: SceneData | null,
-  objects: SceneNode[],
+  objects: Record<string, SceneObjectData>,
+  hierarchy: SceneHierarchy,
   editor_config: EditorConfig,
   layout_override?: LayoutNode
 ): SceneDocument {
   const layout = layout_override ?? editor_config.layout
   const document: SceneDocument = {
-    version: scene?.version ?? 1,
+    version: 2,
     name: scene?.name ?? '',
-    objects
+    objects,
+    hierarchy
   }
+  if (scene?.class) document.class = scene.class
+  if (scene?.classPath) document.classPath = scene.classPath
   if (layout) document.layout = layout
   if (Array.isArray(editor_config.swatches) && editor_config.swatches.length > 0) {
     document.swatches = [...editor_config.swatches]

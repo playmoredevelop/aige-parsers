@@ -1,13 +1,13 @@
 # @playmore/aige-parsers
 
-Scene file parser, schema and Pinia stores for AIGE scenes (`.scene`).
+Scene file parser, flat scene document types and Pinia store for AIGE scenes (`.scene`).
 
 ## Features
 
-- Parse and serialize `.scene` files (`version: 1` format)
-- Describe scene object types and their fields with schema metadata
-- Extensible scene object type registry with custom factories
-- Pinia stores for independent scene instances, including object data and editor config
+- Parse and serialize `.scene` files in flat `version: 2` format (`objects` map + `hierarchy`)
+- Describe scene data, flat object data and scene hierarchy with TypeScript types
+- Preserve optional `class` / `classPath` scene binding and custom root/object fields
+- Pinia stores for independent scene instances, including objects, hierarchy and editor config
 
 ## Installation
 
@@ -29,6 +29,33 @@ const scene = file.load(sceneText)
 const saved = file.save(scene)
 ```
 
+`.scene` format (`version: 2`):
+
+```json
+{
+  "version": 2,
+  "name": "level",
+  "class": "LevelScene",
+  "classPath": "src/scenes/LevelScene.ts",
+  "objects": {
+    "ground": {
+      "class": "SceneRect",
+      "name": "Ground",
+      "x": 0,
+      "y": 180,
+      "visible": true,
+      "color": "#5a7d3a"
+    }
+  },
+  "hierarchy": {
+    "roots": ["ground"],
+    "nodes": {
+      "ground": { "children": [] }
+    }
+  }
+}
+```
+
 ### Pinia scene store
 
 ```ts
@@ -42,6 +69,7 @@ store.load_text(sceneText)
 
 const ground = store.get_object('ground')
 store.update_object('ground', { x: 120 })
+store.update_hierarchy({ roots: [...store.get_hierarchy().roots], nodes: { ...store.get_hierarchy().nodes } })
 
 const saved = store.save_text()
 dispose_scene_store('level-1')
@@ -49,31 +77,7 @@ dispose_scene_store('level-1')
 
 Each scene instance has its own store state. The same scene file can be loaded into multiple independent stores with different instance ids.
 
-The store exposes `scene` (scene data), `objects` (scene object tree) and `editor_config` (editor layout and settings), plus methods to read and update them.
-
-### Custom scene object types
-
-```ts
-import { register_scene_factory, register_scene_type } from '@playmore/aige-parsers/scene'
-
-register_scene_type({
-  key: 'Enemy',
-  label: 'Enemy',
-  description: 'Enemy object',
-  parent: 'SceneObject',
-  fields: {
-    health: {
-      key: 'health',
-      label: 'Health',
-      description: 'Enemy health points',
-      kind: 'number',
-      default: 100
-    }
-  }
-})
-
-register_scene_factory('Enemy', () => new Enemy())
-```
+The store exposes `scene` (scene data), `objects` (flat object map by id), `hierarchy` (roots and children by id) and `editor_config` (editor layout and settings), plus methods to read and update them.
 
 ## License
 

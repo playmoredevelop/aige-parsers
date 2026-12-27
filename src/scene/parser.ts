@@ -1,68 +1,99 @@
-import { parse_layout_node, type LayoutNode } from './layout.js'
-import { create_scene_node, create_scene_root, get_scene_node_type } from './registry.js'
-import type { SceneDocument, SceneNode } from './types.js'
+import { parse_layout_node } from './layout.js'
+import type { SceneDocument, SceneHierarchy, SceneHierarchyNode, SceneObjectData } from './types.js'
 
-// Приводит значение из JSON к типу текущего значения поля объекта
-function coerce_value(raw: unknown, current: unknown): unknown {
-  if (typeof current === 'number') return typeof raw === 'number' ? raw : current
-  if (typeof current === 'boolean') return typeof raw === 'boolean' ? raw : current
-  if (typeof current === 'string') return typeof raw === 'string' ? raw : current
-  return raw
-}
+const KNOWN_ROOT_KEYS = new Set(['version', 'name', 'class', 'classPath', 'objects', 'hierarchy', 'layout', 'swatches'])
 
-// Создаёт объект нужного типа по ключу class; поля заполняются из JSON
-function parse_object(raw: unknown): SceneNode {
-  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const classKey = typeof source.class === 'string' && source.class ? source.class : 'SceneContainer'
-  const obj = create_scene_node(classKey)
-  const target = obj as unknown as Record<string, unknown>
-  for (const key of Object.keys(target)) {
-    if (key === 'children' || key === 'class') continue
-    if (!(key in source)) continue
-    target[key] = coerce_value(source[key], target[key])
-  }
-  // Неизвестные поля не теряем — это позволяет расширять набор типов сцены
+// Копирует пользовательские поля корня сцены
+export function copy_root_extras(
+  source: Record<string, unknown>,
+  target: Record<string, unknown>
+): void {
   for (const [key, value] of Object.entries(source)) {
-    if (key === 'children' || key === 'class') continue
-    if (key in target) continue
+    if (KNOWN_ROOT_KEYS.has(key)) continue
+    if (typeof value === 'function' || value === undefined) continue
     target[key] = value
   }
-  obj.children = Array.isArray(source.children) ? source.children.map(parse_object) : []
-  return obj
+}
+
+// Нормализует плоский объект сцены: гарантирует class и отсутствие children
+export function normalize_scene_object(raw: unknown): SceneObjectData {
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const object: SceneObjectData = {}
+  for (const [key, value] of Object.entries(source)) {
+    if (key === 'children') continue
+    if (typeof value === 'function' || value === undefined) continue
+    object[key] = value
+  }
+  if (typeof object.class !== 'string' || !object.class) object.class = 'SceneContainer'
+  return object
+}
+
+// Нормализует структуру вложенности сцены
+export function normalize_scene_hierarchy(raw: unknown): SceneHierarchy {
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const raw_nodes = (source.nodes && typeof source.nodes === 'object' ? source.nodes : {}) as Record<string, unknown>
+  const nodes: Record<string, SceneHierarchyNode> = {}
+  for (const [id, raw_node] of Object.entries(raw_nodes)) {
+    const node_source = (raw_node && typeof raw_node === 'object' ? raw_node : {}) as Record<string, unknown>
+    const node: SceneHierarchyNode = {}
+    for (const [key, value] of Object.entries(node_source)) {
+      if (key === 'children') continue
+      if (typeof value === 'function' || value === undefined) continue
+      node[key] = value
+    }
+    node.children = Array.isArray(node_source.children)
+      ? node_source.children.filter((child: unknown): child is string => typeof child === 'string')
+      : []
+    nodes[id] = node
+  }
+  const roots = Array.isArray(source.roots)
+    ? source.roots.filter((root: unknown): root is string => typeof root === 'string')
+    : []
+  return { roots, nodes }
 }
 
 // Пустая сцена по умолчанию (для нового/пустого файла)
 export function create_empty_scene(name: string): SceneDocument {
-  const scene = create_scene_root()
-  scene.version = 1
-  scene.name = name
-  scene.objects = []
-  if ('layout' in scene) scene.layout = undefined
-  return scene as unknown as SceneDocument
+  return {
+    version: 2,
+    name,
+    objects: {},
+    hierarchy: { roots: [], nodes: {} }
+  }
 }
 
-// Парсит текст файла .scene; при ошибке/несовместимом формате возвращает пустую сцену.
-// Layout валидируется отдельно: невалидный отбрасывается
+// Парсит текст файла .scene; при ошибке/несовместимом формате возвращает пустую сцену
 export function parse_scene(text: string, fileName: string): SceneDocument {
   try {
     const data = JSON.parse(text)
     if (
       data &&
       typeof data === 'object' &&
-      data.version === 1 &&
+      data.version === 2 &&
       typeof data.name === 'string' &&
-      Array.isArray(data.objects)
+      data.objects &&
+      typeof data.objects === 'object' &&
+      !Array.isArray(data.objects)
     ) {
-      const scene = create_scene_root()
-      scene.version = data.version
-      scene.name = data.name
-      scene.objects = data.objects.map(parse_object)
-      const layout = parse_layout_node(data.layout)
-      if (layout) scene.layout = layout as LayoutNode
-      if (Array.isArray(data.swatches)) {
-        scene.swatches = data.swatches.map((item: unknown) => (typeof item === 'string' ? item : null))
+      const objects: Record<string, SceneObjectData> = {}
+      for (const [id, value] of Object.entries(data.objects as Record<string, unknown>)) {
+        objects[id] = normalize_scene_object(value)
       }
-      return scene as unknown as SceneDocument
+      const document: SceneDocument = {
+        version: 2,
+        name: data.name,
+        objects,
+        hierarchy: normalize_scene_hierarchy(data.hierarchy)
+      }
+      if (typeof data.class === 'string' && data.class) document.class = data.class
+      if (typeof data.classPath === 'string' && data.classPath) document.classPath = data.classPath
+      const layout = parse_layout_node(data.layout)
+      if (layout) document.layout = layout
+      if (Array.isArray(data.swatches)) {
+        document.swatches = data.swatches.map((item: unknown) => (typeof item === 'string' ? item : null))
+      }
+      copy_root_extras(data as Record<string, unknown>, document as unknown as Record<string, unknown>)
+      return document
     }
   } catch {
     // невалидный JSON — сцена заново инициализируется
@@ -70,30 +101,18 @@ export function parse_scene(text: string, fileName: string): SceneDocument {
   return create_empty_scene(fileName.replace(/\.scene$/, ''))
 }
 
-// Сериализует один объект сцены в JSON-представление
-function serialize_object(node: SceneNode): Record<string, unknown> {
-  const data: Record<string, unknown> = { class: get_scene_node_type(node) }
-  for (const [key, value] of Object.entries(node)) {
-    if (key === 'children' || key === 'class') continue
-    if (typeof value === 'function' || value === undefined) continue
-    data[key] = value
-  }
-  const children = Array.isArray(node.children) ? node.children : []
-  data.children = children.map(serialize_object)
-  return data
-}
-
-// Сериализует сцену в текст файла .scene (pretty-json, формат версии 1)
-export function serialize_scene(scene: SceneDocument, layoutOverride?: LayoutNode): string {
+// Сериализует сцену в текст файла .scene (плоский формат, pretty-json)
+export function serialize_scene(scene: SceneDocument): string {
   const data: Record<string, unknown> = {
-    version: scene.version,
-    name: scene.name,
-    objects: scene.objects.map(serialize_object)
+    version: 2,
+    name: scene.name
   }
-  const layout = layoutOverride ?? scene.layout
-  if (layout) data.layout = layout
-  if (Array.isArray(scene.swatches) && scene.swatches.length > 0) {
-    data.swatches = [...scene.swatches]
-  }
+  if (scene.class) data.class = scene.class
+  if (scene.classPath) data.classPath = scene.classPath
+  copy_root_extras(scene as unknown as Record<string, unknown>, data)
+  data.objects = scene.objects
+  data.hierarchy = scene.hierarchy
+  if (scene.layout) data.layout = scene.layout
+  if (Array.isArray(scene.swatches) && scene.swatches.length > 0) data.swatches = [...scene.swatches]
   return JSON.stringify(data, null, 2)
 }

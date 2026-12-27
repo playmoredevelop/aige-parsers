@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { SceneFile } from './scene_file.js'
-import { combine_scene_document, find_object, split_scene_document } from './store_helpers.js'
-import type { EditorConfig, SceneData, SceneDocument, SceneNode } from './types.js'
+import { combine_scene_document, split_scene_document } from './store_helpers.js'
+import type { EditorConfig, SceneData, SceneDocument, SceneHierarchy, SceneObjectData } from './types.js'
 
 // Параметры создания стора экземпляра сцены
 export interface SceneStoreOptions {
@@ -14,10 +14,12 @@ export interface SceneStoreOptions {
 // Один и тот же файл .scene может быть загружен в несколько независимых сторов
 export function create_scene_store(options: SceneStoreOptions) {
   return defineStore(`scene:${options.id}`, () => {
-    // @ai Данные сцены: version и name (без объектов и конфига редактора)
+    // @ai Данные сцены: version, name, class/classPath (без объектов и конфига редактора)
     const scene = ref<SceneData | null>(null)
-    // @ai Дерево объектов сцены (единственный источник данных объектов)
-    const objects = ref<SceneNode[]>([])
+    // @ai Плоская карта объектов сцены по id
+    const objects = ref<Record<string, SceneObjectData>>({})
+    // @ai Структура вложенности и порядка отрисовки
+    const hierarchy = ref<SceneHierarchy>({ roots: [], nodes: {} })
     // @ai Конфиг редактора: раскладка панелей и прочие редакторские данные
     const editor_config = ref<EditorConfig>({})
 
@@ -32,24 +34,34 @@ export function create_scene_store(options: SceneStoreOptions) {
       Object.assign(scene.value, patch)
     }
 
-    /** @ai Возвращает корневые объекты сцены */
-    function get_objects(): SceneNode[] {
+    /** @ai Возвращает плоскую карту объектов сцены */
+    function get_objects(): Record<string, SceneObjectData> {
       return objects.value
     }
 
-    /** @ai Находит объект по id во всём дереве (или null) */
-    function get_object(id: string): SceneNode | null {
-      return find_object(objects.value, id)
+    /** @ai Находит данные объекта по id или null */
+    function get_object(id: string): SceneObjectData | null {
+      return objects.value[id] ?? null
     }
 
-    /** @ai Заменяет дерево объектов целиком (для внешнего кода, например переноса) */
-    function update_objects(next_objects: SceneNode[]): void {
+    /** @ai Заменяет карту объектов целиком */
+    function update_objects(next_objects: Record<string, SceneObjectData>): void {
       objects.value = next_objects
+    }
+
+    /** @ai Возвращает структуру вложенности сцены */
+    function get_hierarchy(): SceneHierarchy {
+      return hierarchy.value
+    }
+
+    /** @ai Заменяет структуру вложенности целиком */
+    function update_hierarchy(next_hierarchy: SceneHierarchy): void {
+      hierarchy.value = next_hierarchy
     }
 
     /** @ai Обновляет поля объекта по id патчем */
     function update_object(id: string, patch: Record<string, unknown>): void {
-      const object = find_object(objects.value, id)
+      const object = objects.value[id]
       if (!object) return
       Object.assign(object, patch)
     }
@@ -64,11 +76,12 @@ export function create_scene_store(options: SceneStoreOptions) {
       Object.assign(editor_config.value, patch)
     }
 
-    /** @ai Загружает сцену из готового конфига (данные + объекты + конфиг редактора) */
+    /** @ai Загружает сцену из готового конфига */
     function load_scene(config: SceneDocument): void {
       const parts = split_scene_document(config)
       scene.value = parts.scene
       objects.value = parts.objects
+      hierarchy.value = parts.hierarchy
       editor_config.value = parts.editor_config
     }
 
@@ -82,7 +95,7 @@ export function create_scene_store(options: SceneStoreOptions) {
     function save_text(layout?: SceneDocument['layout']): string {
       if (!scene.value) return ''
       const file = new SceneFile(options.source ?? options.id)
-      const config = combine_scene_document(scene.value, objects.value, editor_config.value, layout)
+      const config = combine_scene_document(scene.value, objects.value, hierarchy.value, editor_config.value, layout)
       return file.save(config)
     }
 
@@ -91,34 +104,27 @@ export function create_scene_store(options: SceneStoreOptions) {
       id: computed(() => options.id),
       /** @ai Путь/имя файла .scene, из которого создан экземпляр (для отладки) */
       source: computed(() => options.source ?? null),
-      /** @ai Данные сцены: version и name */
+      /** @ai Данные сцены */
       scene,
-      /** @ai Дерево объектов сцены */
+      /** @ai Плоская карта объектов */
       objects,
-      /** @ai Конфиг редактора: раскладка панелей и прочие редакторские данные */
+      /** @ai Структура вложенности */
+      hierarchy,
+      /** @ai Конфиг редактора */
       editor_config,
 
-      /** @ai Возвращает данные сцены или null, если сцена не загружена */
       get_scene,
-      /** @ai Обновляет поля данных сцены патчем */
       update_scene,
-      /** @ai Возвращает корневые объекты сцены */
       get_objects,
-      /** @ai Находит объект по id во всём дереве (или null) */
       get_object,
-      /** @ai Заменяет дерево объектов целиком (для внешнего кода, например переноса) */
       update_objects,
-      /** @ai Обновляет поля объекта по id патчем */
+      get_hierarchy,
+      update_hierarchy,
       update_object,
-      /** @ai Возвращает конфиг редактора */
       get_editor_config,
-      /** @ai Обновляет поля конфига редактора патчем */
       update_editor_config,
-      /** @ai Загружает сцену из готового конфига (данные + объекты + конфиг редактора) */
       load_scene,
-      /** @ai Загружает сцену из текста .scene через SceneFile */
       load_text,
-      /** @ai Сохраняет сцену в текст .scene через SceneFile */
       save_text
     }
   })
