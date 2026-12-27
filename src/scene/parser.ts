@@ -60,9 +60,7 @@ export function parse_scene(text: string, fileName: string): SceneDocument {
       const layout = parse_layout_node(data.layout)
       if (layout) scene.layout = layout as LayoutNode
       if (Array.isArray(data.swatches)) {
-        scene.swatches = data.swatches
-          .filter((item: unknown): item is string => typeof item === 'string')
-          .slice(0, 14)
+        scene.swatches = data.swatches.map((item: unknown) => (typeof item === 'string' ? item : null))
       }
       return scene as unknown as SceneDocument
     }
@@ -95,7 +93,7 @@ export function serialize_scene(scene: SceneDocument, layoutOverride?: LayoutNod
   const layout = layoutOverride ?? scene.layout
   if (layout) data.layout = layout
   if (Array.isArray(scene.swatches) && scene.swatches.length > 0) {
-    data.swatches = scene.swatches.slice(0, 14)
+    data.swatches = [...scene.swatches]
   }
   return JSON.stringify(data, null, 2)
 }

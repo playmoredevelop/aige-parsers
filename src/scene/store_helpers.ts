@@ -23,7 +23,7 @@ export function split_scene_document(document: SceneDocument): SceneStoreParts {
   const editor_config: EditorConfig = {}
   if (document.layout) editor_config.layout = document.layout
   if (Array.isArray(document.swatches) && document.swatches.length > 0) {
-    editor_config.swatches = document.swatches.slice(0, 14)
+    editor_config.swatches = [...document.swatches]
   }
   return {
     scene: { version: document.version, name: document.name },
@@ -47,7 +47,7 @@ export function combine_scene_document(
   }
   if (layout) document.layout = layout
   if (Array.isArray(editor_config.swatches) && editor_config.swatches.length > 0) {
-    document.swatches = editor_config.swatches.slice(0, 14)
+    document.swatches = [...editor_config.swatches]
   }
   return document
 }
