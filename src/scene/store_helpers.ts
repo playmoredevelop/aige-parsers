@@ -19,6 +19,12 @@ export function split_scene_document(document: SceneDocument): SceneStoreParts {
   const scene: SceneData = { version: document.version, name: document.name }
   if (document.class) scene.class = document.class
   if (document.classPath) scene.classPath = document.classPath
+  const skip = new Set(['version', 'name', 'class', 'classPath', 'objects', 'hierarchy', 'layout', 'swatches'])
+  for (const [key, value] of Object.entries(document)) {
+    if (skip.has(key)) continue
+    if (typeof value === 'function' || value === undefined) continue
+    scene[key] = value
+  }
   return {
     scene,
     objects: { ...document.objects },
@@ -49,6 +55,14 @@ export function combine_scene_document(
     name: scene?.name ?? '',
     objects,
     hierarchy
+  }
+  if (scene) {
+    const skip = new Set(['version', 'name', 'class', 'classPath', 'objects', 'hierarchy', 'layout', 'swatches'])
+    for (const [key, value] of Object.entries(scene)) {
+      if (skip.has(key)) continue
+      if (typeof value === 'function' || value === undefined) continue
+      document[key] = value
+    }
   }
   if (scene?.class) document.class = scene.class
   if (scene?.classPath) document.classPath = scene.classPath

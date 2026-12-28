@@ -27,6 +27,8 @@ export interface SceneData {
   class?: string
   /** Путь к файлу класса сцены относительно корня проекта игры */
   classPath?: string
+  /** Пользовательские поля корня сцены / overrides класса игры */
+  [key: string]: unknown
 }
 
 // Конфиг редактора, хранящийся в файле сцены
