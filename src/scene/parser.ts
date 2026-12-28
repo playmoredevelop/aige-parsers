@@ -101,7 +101,29 @@ export function parse_scene(text: string, fileName: string): SceneDocument {
   return create_empty_scene(fileName.replace(/\.scene$/, ''))
 }
 
-// Сериализует сцену в текст файла .scene (плоский формат, pretty-json)
+function serialize_inline(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(item => serialize_inline(item)).join(', ')}]`
+  if (value && typeof value === 'object') return JSON.stringify(value)
+  const text = JSON.stringify(value)
+  return text === undefined ? 'null' : text
+}
+
+function serialize_scene_value(value: unknown, indent: number): string {
+  // @ai массивы (например bonePoses: [x, y, rotation, scaleX, scaleY]) пишутся в одну строку
+  if (Array.isArray(value)) return serialize_inline(value)
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, item]) => item !== undefined && typeof item !== 'function')
+    if (entries.length === 0) return '{}'
+    const pad = ' '.repeat(indent + 2)
+    const lines = entries.map(([key, item]) => `${pad}${JSON.stringify(key)}: ${serialize_scene_value(item, indent + 2)}`)
+    return `{\n${lines.join(',\n')}\n${' '.repeat(indent)}}`
+  }
+  const text = JSON.stringify(value)
+  return text === undefined ? 'null' : text
+}
+
+// Сериализует сцену в текст файла .scene (плоский формат, pretty-json; массивы в одну строку)
 export function serialize_scene(scene: SceneDocument): string {
   const data: Record<string, unknown> = {
     version: 2,
@@ -114,5 +136,5 @@ export function serialize_scene(scene: SceneDocument): string {
   data.hierarchy = scene.hierarchy
   if (scene.layout) data.layout = scene.layout
   if (Array.isArray(scene.swatches) && scene.swatches.length > 0) data.swatches = [...scene.swatches]
-  return JSON.stringify(data, null, 2)
+  return `${serialize_scene_value(data, 0)}\n`
 }
