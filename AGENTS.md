@@ -58,3 +58,10 @@ bun run check:publish
 - Source maps и declaration maps запрещены.
 - Комментарии в `.d.ts` сохраняются штатно; при необходимости скрыть внутренние пометки — `@internal` + `stripInternal: true`.
 - Не менять `tsconfig.build.json` на `declaration: true` — иначе JS снова будет собираться с тем же `removeComments`, что и типы.
+
+## Конфиг проекта (`src/config/`)
+
+- `src/config/` — парсер и модель `aige.config.jsonc`: `schema.ts` (универсальный DSL схемы и **единственное хранилище defaults**, включая `editor.viewport.grid` и будущие настройки), `types.ts`, `resolver.ts` (merge/defaults/validate/get/set/snapshot), `jsonc.ts` (на `jsonc-parser`), `store.ts` (Pinia setup-стор `use_project_config_store` для редактора/формы), `node.ts` (чтение файла через `node:fs`).
+- Subpath-экспорты: `@playmore/aige-parsers/config` (browser/Node-safe, без Node API/Pinia), `./config/node` (только Node/extension/builder), `./config/store` (Pinia/Vue). Не импортировать `node.ts`/`node:*` в browser-safe модули и не реэкспортировать его из `config/index.ts`.
+- Новые настройки `aige.config.jsonc` добавляются только в `schema.ts` (default + метаданные/валидация); потребители читают их по dot-path через общий resolver/store, без дублирования defaults в редакторе/движке.
+- Формат конфига — JSONC: без AST-разбора, eval и исполнения кода. `jsonc-parser` — единственная дополнительная зависимость пакета для config-модуля.

@@ -13,6 +13,18 @@
     "./scene": {
       "types": "./dist/scene/index.d.ts",
       "import": "./dist/scene/index.js"
+    },
+    "./config": {
+      "types": "./dist/config/index.d.ts",
+      "import": "./dist/config/index.js"
+    },
+    "./config/node": {
+      "types": "./dist/config/node.d.ts",
+      "import": "./dist/config/node.js"
+    },
+    "./config/store": {
+      "types": "./dist/config/store.d.ts",
+      "import": "./dist/config/store.js"
     }
   },
   "files": [
@@ -29,7 +41,11 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "jsonc-parser": "catalog:",
     "pinia": "catalog:",
     "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
   }
 }
