@@ -303,7 +303,7 @@ export function parse_project_config_text(text: string): ParsedProjectConfig {
   const parsed = parse_jsonc(text)
   const errors = [...parsed.errors]
   if (!is_plain_object(parsed.value) && errors.length === 0) {
-    errors.push({ message: 'корень конфига должен быть объектом', offset: 0, length: 0 })
+    errors.push({ message: 'корень конфига должен быть объектом', offset: 0, line: 1, column: 1 })
   }
   return {
     config: resolve_project_config(parsed.value),

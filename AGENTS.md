@@ -4,6 +4,7 @@
 
 - Публикуемый npm-пакет `@playmore/aige-parsers` с парсерами и моделью данных файлов движка AIGE (сцены `.scene`).
 - Отвечает за загрузку и сохранение сцен в единственном плоском формате v2 (`objects` map + `hierarchy`), типы данных объектов и иерархии, а также Pinia-стор (`objects` map + `hierarchy` + конфиг редактора).
+- Редакторские поля `.scene` (`layout`, `swatches`, `viewportCamera`) хранятся в `EditorConfig`/`editor_config` и сериализуются в корень документа; `viewportCamera` — `{ x, y, zoom }` (мировой центр вьюпорта и масштаб), некорректные значения игнорируются парсером.
 - Используется движком (`@playmore/aige-engine`) и редактором (`aige-editor`).
 - Поддерживает несколько независимых экземпляров одной сцены.
 - Исходники приватные; в npm публикуется только собранный пакет (`dist`) с типами.
@@ -61,7 +62,7 @@ bun run check:publish
 
 ## Конфиг проекта (`src/config/`)
 
-- `src/config/` — парсер и модель `aige.config.jsonc`: `schema.ts` (универсальный DSL схемы и **единственное хранилище defaults**, включая `editor.viewport.grid` и будущие настройки), `types.ts`, `resolver.ts` (merge/defaults/validate/get/set/snapshot), `jsonc.ts` (на `jsonc-parser`), `store.ts` (Pinia setup-стор `use_project_config_store` для редактора/формы), `node.ts` (чтение файла через `node:fs`).
+- `src/config/` — парсер и модель `aige.config.jsonc`: `schema.ts` (универсальный DSL схемы и **единственное хранилище defaults**, включая `editor.viewport.grid` и будущие настройки), `types.ts`, `resolver.ts` (merge/defaults/validate/get/set/snapshot), `jsonc.ts` (на `@willbooster/jsonc`), `store.ts` (Pinia setup-стор `use_project_config_store` для редактора/формы), `node.ts` (чтение файла через `node:fs`).
 - Subpath-экспорты: `@playmore/aige-parsers/config` (browser/Node-safe, без Node API/Pinia), `./config/node` (только Node/extension/builder), `./config/store` (Pinia/Vue). Не импортировать `node.ts`/`node:*` в browser-safe модули и не реэкспортировать его из `config/index.ts`.
 - Новые настройки `aige.config.jsonc` добавляются только в `schema.ts` (default + метаданные/валидация); потребители читают их по dot-path через общий resolver/store, без дублирования defaults в редакторе/движке.
-- Формат конфига — JSONC: без AST-разбора, eval и исполнения кода. `jsonc-parser` — единственная дополнительная зависимость пакета для config-модуля.
+- Формат конфига — JSONC: без AST-разбора, eval и исполнения кода. `@willbooster/jsonc` — единственная дополнительная зависимость пакета для config-модуля.

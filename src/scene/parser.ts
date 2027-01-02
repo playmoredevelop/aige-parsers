@@ -1,7 +1,17 @@
 import { parse_layout_node } from './layout.js'
-import type { SceneDocument, SceneHierarchy, SceneHierarchyNode, SceneObjectData } from './types.js'
+import type { SceneDocument, SceneHierarchy, SceneHierarchyNode, SceneObjectData, ViewportCamera } from './types.js'
 
-const KNOWN_ROOT_KEYS = new Set(['version', 'name', 'class', 'classPath', 'objects', 'hierarchy', 'layout', 'swatches'])
+const KNOWN_ROOT_KEYS = new Set(['version', 'name', 'class', 'classPath', 'objects', 'hierarchy', 'layout', 'swatches', 'viewportCamera'])
+
+/** Проверяет и нормализует камеру вьюпорта из файла сцены */
+export function parse_viewport_camera(raw: unknown): ViewportCamera | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const source = raw as Record<string, unknown>
+  if (typeof source.x !== 'number' || !Number.isFinite(source.x)) return undefined
+  if (typeof source.y !== 'number' || !Number.isFinite(source.y)) return undefined
+  if (typeof source.zoom !== 'number' || !Number.isFinite(source.zoom) || source.zoom <= 0) return undefined
+  return { x: source.x, y: source.y, zoom: source.zoom }
+}
 
 // Копирует пользовательские поля корня сцены
 export function copy_root_extras(
@@ -92,6 +102,8 @@ export function parse_scene(text: string, fileName: string): SceneDocument {
       if (Array.isArray(data.swatches)) {
         document.swatches = data.swatches.map((item: unknown) => (typeof item === 'string' ? item : null))
       }
+      const viewport_camera = parse_viewport_camera(data.viewportCamera)
+      if (viewport_camera) document.viewportCamera = viewport_camera
       copy_root_extras(data as Record<string, unknown>, document as unknown as Record<string, unknown>)
       return document
     }
@@ -136,5 +148,6 @@ export function serialize_scene(scene: SceneDocument): string {
   data.hierarchy = scene.hierarchy
   if (scene.layout) data.layout = scene.layout
   if (Array.isArray(scene.swatches) && scene.swatches.length > 0) data.swatches = [...scene.swatches]
+  if (scene.viewportCamera) data.viewportCamera = { ...scene.viewportCamera }
   return `${serialize_scene_value(data, 0)}\n`
 }

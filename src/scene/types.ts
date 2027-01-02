@@ -31,11 +31,19 @@ export interface SceneData {
   [key: string]: unknown
 }
 
+// Камера вьюпорта редактора: мировой центр вида и масштаб (1 = 100%)
+export interface ViewportCamera {
+  x: number
+  y: number
+  zoom: number
+}
+
 // Конфиг редактора, хранящийся в файле сцены
 export interface EditorConfig {
   layout?: LayoutNode
   // Сетка сохранённых цветов: 0xRRGGBBAA, null — пустая ячейка
   swatches?: (string | null)[]
+  viewportCamera?: ViewportCamera
 }
 
 // Корневая структура файла .scene: плоская карта объектов + отдельная иерархия
@@ -44,6 +52,7 @@ export interface SceneDocument extends SceneData {
   hierarchy: SceneHierarchy
   layout?: LayoutNode
   swatches?: (string | null)[]
+  viewportCamera?: ViewportCamera
   [key: string]: unknown
 }
 

@@ -30,7 +30,11 @@ describe('aige.config.jsonc: parser и defaults', () => {
     }`)
     expect(parsed.errors).toEqual([])
     expect(parsed.value).toEqual({ entry: 'src/main.ts', preview: { dir: 'my-preview' } })
-    expect(parse_jsonc('{ "entry": }').errors.length).toBeGreaterThan(0)
+    const invalid = parse_jsonc('{\n  "entry": }')
+    expect(invalid.errors.length).toBeGreaterThan(0)
+    expect(invalid.errors[0]).toMatchObject({ line: 2 })
+    expect(invalid.errors[0]?.offset).toBeGreaterThan(0)
+    expect(invalid.errors[0]?.column).toBeGreaterThan(0)
   })
 
   test('defaults содержат editor.viewport.grid и preview', () => {

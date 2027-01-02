@@ -10,8 +10,9 @@ export type {
   SceneDocument,
   SceneHierarchy,
   SceneHierarchyNode,
-  SceneObjectData
+  SceneObjectData,
+  ViewportCamera
 } from './types.js'
 
-export { create_empty_scene, parse_scene, serialize_scene } from './parser.js'
+export { create_empty_scene, parse_scene, parse_viewport_camera, serialize_scene } from './parser.js'
 export { SceneFile } from './scene_file.js'

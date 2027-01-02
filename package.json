@@ -41,7 +41,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "jsonc-parser": "catalog:",
+    "@willbooster/jsonc": "catalog:",
     "pinia": "catalog:",
     "vue": "catalog:"
   },

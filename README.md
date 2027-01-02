@@ -15,7 +15,7 @@ Scene file parser, JSONC project config schema/runtime, flat scene document type
 npm install @playmore/aige-parsers
 ```
 
-`pinia`, `vue` and `jsonc-parser` are installed as dependencies.
+`pinia`, `vue` and `@willbooster/jsonc` are installed as dependencies.
 
 ## Usage
 
@@ -77,7 +77,7 @@ dispose_scene_store('level-1')
 
 Each scene instance has its own store state. The same scene file can be loaded into multiple independent stores with different instance ids.
 
-The store exposes `scene` (scene data), `objects` (flat object map by id), `hierarchy` (roots and children by id) and `editor_config` (editor layout and settings), plus methods to read and update them.
+The store exposes `scene` (scene data), `objects` (flat object map by id), `hierarchy` (roots and children by id) and `editor_config` (editor layout, swatches and `viewportCamera`), plus methods to read and update them.
 
 ### Project config (`aige.config.jsonc`)
 
